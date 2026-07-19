@@ -255,6 +255,36 @@ def create_server() -> FastMCP:
             return {"scope": "episode", "episodes": [ep.to_dict() for ep in recall_recent(limit)]}
         return {"error": f"unknown scope {scope!r}"}
 
+    # ============ X/Twitter 集成(只读,Free API 可用) ============
+    # 不注册 post_tweet — 发推需要 Basic API $100/月 + 用户显式 confirm
+    # v0.1 默认只读,符合 99% 调研场景;v0.3+ 视用户需求再补 write 工具
+
+    @mcp.tool()
+    async def uba_twitter_search(query: str, max_results: int = 10) -> dict:
+        """搜索推文(Free API 即可,需要 X_BEARER_TOKEN)
+
+        走 Free X API v2,1500 tweets/月。
+        用 env X_BEARER_TOKEN 鉴权,绝不在代码里。
+        """
+        try:
+            from uba.integrations import twitter
+            return twitter.search_tweets(query, max_results)
+        except ValueError as e:
+            return {"error": str(e), "hint": "export X_BEARER_TOKEN=... 或在 https://developer.twitter.com/ 申请 Free app"}
+        except Exception as e:
+            return {"error": f"X API 调用失败: {e}"}
+
+    @mcp.tool()
+    async def uba_twitter_user_timeline(username: str, max_results: int = 10) -> dict:
+        """查用户最近推文(需 X_BEARER_TOKEN)"""
+        try:
+            from uba.integrations import twitter
+            return twitter.get_user_timeline(username, max_results)
+        except ValueError as e:
+            return {"error": str(e), "hint": "export X_BEARER_TOKEN=..."}
+        except Exception as e:
+            return {"error": f"X API 调用失败: {e}"}
+
     return mcp
 
 

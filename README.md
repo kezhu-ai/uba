@@ -1,20 +1,23 @@
 # UBA — Universal Browser Brain
 
-> **The open-source Browser Brain for AI agents — giving Claude and GPT human-like web perception, semantic understanding, memory, and real browser identity.**
+> **The open-source Browser Brain for AI agents — API-first execution, real browser identity, local-first secrets.**
 
-**中文**:UBA 是一个面向 Claude、GPT 与任意 Agent 的开源 Browser Brain 运行时。它不仅让模型能打开网页、点击与输入,更让模型拥有**人类级网页感知、页面语义理解、长期浏览记忆与真实浏览器身份**。
+**中文**:UBA 是一个面向 Claude、GPT 与任意 Agent 的开源 Browser Brain 运行时。它**让模型拥有**人类级网页感知、语义理解、长期浏览记忆、真实浏览器身份。
 
-## Why UBA
+## Why UBA (v0.2 重塑 2026-07-19)
 
-现有的浏览器自动化工具都只解决了"能不能点"的问题:
+**最强烈差异化(从调研报告 7 得出)**:
+- ❌ **不是** "另一个 browser-use fork"
+- ❌ **不是** "反检测浏览器"(stealth 降级为独立插件)
+- ❌ **不是** "AI 浏览器产品"(不做完整 UX)
+- ✅ **是** "Browser Brain Runtime" —— 跨层聚合 6 个能力层,只做基础设施层,不做应用层
 
-- **browser-use** 解决了"能点",但没有"长期记忆"——下次再访问同一个网站,从零开始
-- **agent-browser** 解决了"低 token 可调试",但没有"用户级语义记忆"
-- **BrowserMCP** 解决了"接管你的真实 Chrome",但没有"页面理解层"
-- **CloakBrowser / Patchright** 解决了"反检测",但不是"Browser Brain"
-- **OpenAI Operator / Claude Computer Use** 是闭源产品,不可嵌入、不可本地掌控
-
-**UBA 的差异化 = 跨层聚合**:把 Browser Core + Perception + Brain Engine + Planning + Reflection + Memory OS 统一为一个 **local-first、可审计、可扩展的 Brain Runtime**。
+**核心承诺**:
+- **API 优先** —— GitHub/X 写动作走官方 API(OAuth Device Flow,短期 token)
+- **真实身份浏览器** —— 用户自己 Chrome + CDP attach,不是 stealth 伪造
+- **本地优先** —— 凭据存系统 keychain,token 不出机
+- **MCP 优先** —— Claude / Cursor / Continue 任何 MCP 客户端可直接调
+- **Apache-2.0** —— 企业友好 + 专利授权清晰
 
 ## What UBA Is
 
@@ -23,35 +26,38 @@
 ✅ 三层记忆(**Factual / Episodic / Semantic**)
 ✅ **Reflection**(动作后自动 diff + failure cause)
 ✅ **Approval Policy**(高风险动作人类接管)
+✅ **Secret Vault**(系统 keychain 存凭据)
 ✅ Local-first by default, cloud only by consent
-✅ Apache-2.0 license(企业友好)
+✅ Apache-2.0 license
 
 ## What UBA Is Not
 
-❌ 不是另一个 browser-use fork(差异化在 Memory OS + page.json + Reflection)
-❌ 不是反检测浏览器(CloakBrowser / Patchright 的事,这是可选 provider)
-❌ 不是完整 AI 浏览器产品(Comet / Dia / Arc 那种,不做 UX)
-❌ 不是 SaaS(本地为主)
-❌ 不试图替代真人浏览器(永远允许 takeover)
+❌ 反检测浏览器(stay stealth 主题不在主叙事,降到独立插件)
+❌ 完整 AI 浏览器产品(Comet / Dia 那种)
+❌ 另一个 browser-use fork(差异化在 Memory + Reflection + Secret Vault)
+❌ SaaS(本地为主)
 
-## Core Concepts: 6 层架构
+## Core Concepts: 6 层架构 + 双执行面
 
 ```
 Claude Agent
-     │
+     |
    MCP / CLI / SDK
-     │
+     |
 UBA Orchestrator
 ┌─────────────────────────────────┐
-│ 1. Browser Core                  │  ← 真实身份 + provider 抽象
-│ 2. Perception                    │  ← Accessibility Tree + Screenshot
-│ 3. Brain Engine    → page.json   │  ← 语义化页面
-│ 4. Planning       → action_plan  │  ← 候选动作 + approval policy
-│ 5. Reflection                    │  ← diff + failure cause + retry
-│ 6. Memory OS                     │  ← factual / episodic / semantic + playbooks
+│ 1. Browser Core                  │  ← Provider 抽象
+│ 2. Perception                    │  ← a11y + screenshot + DOM
+│ 3. Brain Engine    → page.json   │  ← 语义化 + risk
+│ 4. Planning + Approval           │  ← 候选 + 审批
+│ 5. Reflection                    │  ← diff + retry
+│ 6. Memory OS                     │  ← 3 张表 + Secret Vault
 └─────────────────────────────────┘
-     │
-  Internet
+     |
+┌────────────────┐  ┌────────────────┐
+│ API Executor   │  │ Browser Exec   │
+│ (GitHub/X)     │  │ (CDP/extension)│
+└────────────────┘  └────────────────┘
 ```
 
 每层都有官方文档。
@@ -59,8 +65,8 @@ UBA Orchestrator
 ## Quick Start
 
 ```bash
-# 装(需要 Python 3.11+, uv)
-git clone https://github.com/uba-agent/uba.git
+# 装
+git clone https://github.com/kezhu-ai/uba.git
 cd uba
 uv sync
 
@@ -76,9 +82,6 @@ uv run uba-server
 #     }
 #   }
 # }
-
-# 第一次玩 - 启动 Playwright Chromium(ubacrawler 已经装好)
-uv run patchright install chromium
 ```
 
 然后在 Claude Code 里说:
@@ -87,21 +90,13 @@ uv run patchright install chromium
 "用 uba 打开知乎,看看 AI Agent 热榜前 10"
 ```
 
-UBA 会:
-1. observe → 返回 page.json(知乎热榜页面 + 排名元素 + 风险标签)
-2. recall site="zhihu.com" → 返回历史经验(你之前访问过,登录态存在)
-3. plan → 生成 "click 排名元素 → extract 标题" 计划
-4. act → 执行,需要 confirmation 时停下
-5. reflect → diff 前后页面,确认成功
-6. remember → 把这次任务写入 episodic memory
-
 ## Demo
 
-(待录屏:同一任务 "普通 browser automation vs UBA" 对比,展示 page.json 输出 + 第二次访问时记忆被调出)
+(待录屏:同一任务"普通 browser automation vs UBA"对比,展示 page.json + 第二次访问时记忆被调出)
 
 ## Architecture
 
-(完整 mermaid 架构图:6 层数据流,observe → plan → act → reflect → recall 闭环)
+(完整 mermaid 架构图:6 层 + 双执行面,API 优先 + 浏览器兜底)
 
 ## page.json Schema
 
@@ -110,120 +105,117 @@ session_id / url / site / page_type / auth_state / user_goal /
 summary / entities[] / primary_actions[] / risk_flags[] /
 memory_hooks{} / evidence{})
 
+v0.2 计划扩展:regions / selector_candidates / recent_actions / site_facts(报告 7 Page Understanding Graph)
+
 ## Memory Schema
 
-(双层存储:
-SQLite: sessions / page_observations / action_logs / reflections /
-preferences / site_playbooks
-LanceDB(v0.2): embeddings 多模态语义检索)
+三层:
+- **SQLite**: sessions / page_observations / action_logs / reflections / preferences / site_playbooks
+- **Secret Vault**:`~/.uba/secrets.vault.json`(Fernet 加密)或系统 keychain
+- **LanceDB**(v0.3):embeddings 多模态语义检索
 
 ## CLI and MCP
 
-8 个核心 MCP 工具(v0.1):
-- `browse_navigate` - 跳转
-- `browse_snapshot` - 观测(page.json v0.1)
-- `browse_click(ref=eN)` - 按 ref 点击
-- `browse_type(ref=eN, text)` - 按 ref 输入
-- `browse_screenshot` - 兜底视觉
-- `browse_extract(schema=)` - 结构化提取
-- `browse_sessions` - 多 session 管理
-- `browse_solve_captcha` - 验证码兜底
-
-5 个高阶(v0.2):
-- `uba_observe` / `uba_plan` / `uba_act` / `uba_reflect` / `uba_recall`
-
-CLI:
-- `uba open <url>` / `uba snapshot` / `uba click @e12` / `uba fill @e15 "text"`
+15 个核心 MCP 工具:
+- `browse_navigate` / `browse_snapshot` / `browse_click(ref=eN)` / `browse_type(ref=eN, text)`
+- `browse_screenshot` / `browse_extract` / `browse_sessions` / `browse_solve_captcha`
+- `uba_observe` / `uba_plan` / `uba_act` / `uba_reflect` / `uba_recall` / `uba_run`(高阶闭环)
+- `uba_twitter_search` / `uba_twitter_user_timeline`(X Free API 只读)
 
 ## Providers(可插拔)
 
-| Provider | 用途 |
-|---|---|
-| **本地 Chrome CDP** | 默认,真实身份,登录态复用 |
-| **Patchright** | 默认底层(API 兼容 Playwright),基础 stealth |
-| **CloakBrowser** | 选配,强反检测(license 注意) |
-| **Camoufox** | 选配,Firefox 路径反检测 |
-| **远程 Browser**(Browserless / Kernel / Browserbase) | 选配,CI/企业部署 |
+| Provider | 用途 | 默认 |
+|---|---|---|
+| **本地 Chrome CDP attach** | 真实身份(报告 7 推荐) | v0.3 默认 |
+| **Patchright** | 自动化底层(API 兼容 Playwright) | v0.2 默认 |
+| **CloakBrowser** | 选配,stealth 增强 | v0.3 降级为独立插件 |
+| **Camoufox** | Firefox 路径反检测 | v0.3 选配 |
+| **远程 Browser**(Browserless / Kernel) | CI/企业部署 | 选配 |
 
 ## Safety and Privacy
 
 - **Local-first by default, cloud only by consent**
 - 浏览器 profile 只读快照(不直接写用户原始 profile)
-- 敏感字段(凭证/cookie 导出)不进 memory retrieval
+- 敏感字段(凭证/cookie/密码)**绝不入** memory retrieval
 - **Approval Policy**:高风险动作(支付/登录/发信/表单提交)默认 require approval
 - 域名 allowlist(默认拒绝银行/政府/医疗)
-- 一键删除站点记忆
+- 一键删除站点记忆:`uba forget --site zhihu.com`
 
 参考 OpenAI Operator 的 takeover / Anthropic 的 sandbox 实践。
 
 ## Local-First Design
 
 默认所有数据本地:
-- ~/.uba/memory.db — SQLite
-- ~/.uba/embeddings/ — LanceDB(可选)
-- ~/.uba/profiles/<session>/ — Browser profile
+- `~/.uba/memory.db` — SQLite
+- `~/.uba/secrets.vault` — 系统 keychain(WIN/macOS/Linux)+ Fernet 兜底
+- `~/.uba/profiles/<session>/` — 浏览器 profile(只读快照)
 
-不联网、不上传、不收集 telemetry。
-可选云端同步留给企业版插件。
+不上传 telemetry / crash report。
 
 ## Roadmap
 
-| 版本 | 重点 |
-|---|---|
-| **v0.1** | Browser Core + 8 MCP 工具 + page.json v0.1 + SQLite episodic memory |
-| **v0.2** | LanceDB semantic memory + Reflection engine + Approval policy |
-| **v0.3** | Brain Engine 完整版 + Site Playbook 自动学习 |
-| **v0.4** | 远程 Browser provider + 企业 multi-tenant |
-| **v1.0** | 10k star + 1+ enterprise user + benchmark public |
+| 版本 | 重点 | 状态 |
+|---|---|---|
+| **v0.1** | 6 层架构骨架 + 15 MCP 工具 + page.json v0.1 | ✅ 2026-07-19 release |
+| **v0.2** | Secret Vault + GitHub App Device Flow + X Free API + 战略重塑 | ✅ 2026-07-19 |
+| **v0.3** | CDP attach(真实身份)+ LanceDB semantic + Page Understanding Graph | 🔜 计划 |
+| **v0.4** | browse_with_goal LLM 决策循环 + Site Playbook 自动学习 | 🔜 |
+| **v1.0** | 10k star + 1+ enterprise user + public benchmark | 🔜 |
 
 ## Benchmarks and Evals
 
-(待 v0.4 公开 20-50 任务基准,衡量:
+(待 v0.3 公开 20-50 任务基准,衡量:
 - action success rate
 - token cost per task
 - memory recall precision/recall
-- recovery rate from failure)
+- recovery rate from failure
+- v0.2 已有 60 个单元测试,覆盖核心)
 
 ## Contributing
 
 三层入口:
-1. **Provider/plugin** — 加新浏览器后端、新的 LLM 适配器
+1. **Provider / Plugin** — 加新浏览器后端、新 LLM 适配
 2. **Site Playbook** — 贡献某站点的结构经验(知乎怎么登录、淘宝怎么下单)
-3. **Memory / Eval** — 贡献基准、召回、反思逻辑
+3. **Memory / Eval** — 基准、召回、反思逻辑
 
-PR 流程见 `CONTRIBUTING.md`(待补)。
+详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## Governance
 
-- 维护者:@uba-agent-core(待定)
-- RFC 流程:大改动走 `rfcs/0001-xxx.md`
-- 决策公开透明
-- License:Apache-2.0(核心) + 独立 stealth 插件(规避 license 风险)
+- 维护者:@uba-agent-core
+- RFC 流程:大改动走 `rfcs/`
+- License:**Apache-2.0**(核心)+ 独立 stealth 插件仓库(规避 license 风险)
+- 中文社区 + 英文社区双语
 
 ## Security Policy
 
-- 不允许用于:credential stuffing、批量账户创建、未授权金融操作、绕过 ToS
-- 默认开启 approval policy 高风险动作
-- `SECURITY.md` 报告漏洞(待补)
+报告 7 强约束:
+- **GitHub 走 App + Device Flow**(不是 PAT 网页自动化)
+- **X 走 OAuth 2.0 PKCE**(短期 token)
+- **凭据走系统 keychain**(不存明文)
+- **2FA / 验证码默认 human-in-the-loop**(不绕过)
+- **审批 + 审计 + 速率限制**(防止滥用)
 
-## License
-
-**Apache-2.0** — 企业友好,专利授权清晰。
-
-Stealth provider(CloakBrowser / Camoufox)走独立插件仓库,避免 license 污染核心。
-
----
+详见 [SECURITY.md](SECURITY.md)。
 
 ## Star History
 
-(开始攒,目标是 v1.0 前 10k stars。已规划:首发 demo + Claude Code skill + HN/X/Reddit 联动)
+(开始攒,目标是 v1.0 前 10k stars)
 
 ## References
 
-- [browser-use](https://github.com/browser-use/browser-use) — 最成功的开源网页自动化
-- [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser) — accessibility refs + CLI/MCP 双栈
-- [BrowserMCP](https://browsermcp.com/) — 真实浏览器接管
-- [Patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) — Undetected Playwright
+- 📖 [CLAUDE.md](CLAUDE.md) — 架构 + 当前状态
+- 📋 [docs/chatgpt-handoff.md](docs/chatgpt-handoff.md) — ChatGPT 设计对话
+- 📋 [docs/deep-research-report (2).md](docs/deep-research-report%20(2).md) — 战略重塑调研
+- 📋 [docs/issues/backlog.md](docs/issues/backlog.md) — 10 个 starter issues
+- 📋 [docs/integrations/claude-code-mcp.md](docs/integrations/claude-code-mcp.md) — Claude Code 5 分钟接入
+- 📋 [docs/strategic/x-twitter-integration.md](docs/strategic/x-twitter-integration.md) — X 集成分析
+- [browser-use](https://github.com/browser-use/browser-use) — fork 选型
+- [Playwright](https://playwright.dev) — 浏览器底层
+- [Model Context Protocol](https://modelcontextprotocol.io/) — Anthropic MCP spec
 - [OpenAI Operator](https://openai.com/index/introducing-operator/) — takeover/watch mode 参考
-- [Anthropic Computer Use](https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/computer-use-tool) — sandbox 安全参考
-- [Mem0](https://mem0.ai/) + [LangGraph](https://langchain-ai.github.io/langgraph/) — 记忆分层
+- [Anthropic Computer Use](https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/computer-use-tool) — sandbox 参考
+
+## License
+
+**Apache-2.0** — 见 [LICENSE](LICENSE)。stealth 插件在独立仓库。

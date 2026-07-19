@@ -1,57 +1,40 @@
-"""browse_navigate —— 跳转到 URL
+"""browse_navigate —— 全 async 走 active Page
 
-最简工具,但每个其他工具都建立在它之上。
+P0.2 + P0.3 + P0.5 重做:
+  - 全 async(不再 to_thread)
+  - 共享 session.page(每个 session 1 个长期 page)
+  - navigate 后自动 bump generation(避免旧 ref 错点)
 """
-
 from __future__ import annotations
 
-import asyncio
+from typing import Any
 from urllib.parse import urlparse
 
-from fastmcp import Context
-from patchright.async_api import Page
-
-from uba.core.browser import get_browser_pool
+from uba.core.browser import get_browser_pool, normalize_session_id
+from uba.tools import refs as refs_mod
 
 
 async def navigate(
     url: str,
     session_id: str = "default",
     wait_until: str = "networkidle",
-    timeout_ms: int = 30_000,
 ) -> dict:
-    """跳转到 URL,等网络空闲后返回 final_url + title
-
-    Args:
-        url: 目标 URL(http/https)
-        session_id: 会话 ID(默认 default)
-        wait_until: networkidle | load | domcontentloaded
-        timeout_ms: 超时毫秒
-
-    Returns:
-        {
-            "final_url": str,
-            "title": str,
-            "status": int,  # HTTP 状态码
-            "site": str,  # 域名(供 memory 记录)
-        }
-    """
     pool = get_browser_pool()
-    session = await pool.get_session(session_id)
-
-    def _navigate() -> dict:
-        page = session.context.new_page()
-        page.goto(url, wait_until=wait_until, timeout=timeout_ms)
-        title = page.title()
-        # Playwright sync API 返回 Response,带 status
-        return {
-            "final_url": page.url,
-            "title": title,
-            "status": 200,  # sync API 默认不抛异常就是 2xx
-            "site": urlparse(page.url).netloc,
-        }
-
+    sid = normalize_session_id(session_id)
+    session = await pool.get_session(sid)
+    page = await pool.get_page(sid)
     try:
-        return await asyncio.to_thread(_navigate)
+        async with session.page_lock:
+            await page.goto(url, wait_until=wait_until, timeout=30_000)
     except Exception as e:
-        return {"error": str(e), "site": urlparse(url).netloc}
+        return {"error": f"navigate failed: {e}", "site": urlparse(url).netloc}
+
+    # 页面变了 → ref 全部 stale
+    session.page_generation += 1
+    return {
+        "final_url": page.url,
+        "title": await page.title(),
+        "site": urlparse(page.url).netloc,
+        "session_id": sid,
+        "generation": session.page_generation,
+    }

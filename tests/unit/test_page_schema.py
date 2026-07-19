@@ -7,9 +7,12 @@ from uba.core.page import (
     AuthState,
     Entity,
     EntityType,
+    Interactable,
     PageObservation,
+    PageState,
     PageType,
     PrimaryAction,
+    Region,
     RiskFlag,
 )
 
@@ -113,3 +116,99 @@ def test_to_json_roundtrip():
     j = page.to_json()
     assert j["schema_version"] == "0.1"
     assert j["site"] == "example.com"
+
+
+# ============ PUG 扩展字段测试 ============
+
+def test_regions_field():
+    """默认空列表;主动传入有效 Region 通过"""
+    page = PageObservation(**_minimal_dict())
+    assert page.regions == []
+    page2 = PageObservation(**_minimal_dict(regions=[
+        Region(id="r_main", name="main_content", bbox=[0, 80, 1280, 900])
+    ]))
+    assert len(page2.regions) == 1
+    assert page2.regions[0].id == "r_main"
+    assert page2.regions[0].bbox == [0, 80, 1280, 900]
+
+
+def test_regions_id_pattern():
+    """id 必须 r_ 开头,中英文都可"""
+    Region(id="r_main", name="x")
+    Region(id="r_中文区", name="x")
+    with pytest.raises(ValidationError):
+        Region(id="main", name="x")  # 缺 r_ 前缀
+
+
+def test_interactables_field():
+    """默认空;手动传入 Interactable 通过"""
+    page = PageObservation(**_minimal_dict())
+    assert page.interactables == []
+    page2 = PageObservation(**_minimal_dict(interactables=[
+        Interactable(
+            stable_ref="i_btn_star",
+            role="button",
+            name="Star",
+            selector_candidates=["button[aria-label*='Star']", "form[action*='/star'] button"],
+            clickable=True,
+            confidence=0.93,
+        )
+    ]))
+    assert page2.interactables[0].stable_ref == "i_btn_star"
+    assert page2.interactables[0].confidence == 0.93
+    assert len(page2.interactables[0].selector_candidates) == 2
+
+
+def test_interactable_confidence_bounds():
+    """confidence 必须 ∈ [0,1]"""
+    Interactable(stable_ref="i_x", role="button", name="x",
+                 selector_candidates=[], clickable=True, confidence=0.5)
+    with pytest.raises(ValidationError):
+        Interactable(stable_ref="i_x", role="button", name="x",
+                     selector_candidates=[], clickable=True, confidence=1.5)
+
+
+def test_state_default():
+    """state 默认是 PageState(),所有字段有合理 default"""
+    page = PageObservation(**_minimal_dict())
+    assert isinstance(page.state, PageState)
+    assert page.state.logged_in is False
+    assert page.state.org_context is None
+    assert page.state.unsaved_form is False
+    assert page.state.blocking_modal is None
+
+
+def test_state_logged_in_override():
+    """手工构造 logged_in=true 的 PageState 通过"""
+    page = PageObservation(**_minimal_dict(state=PageState(
+        logged_in=True, org_context="my-team", unsaved_form=True,
+        blocking_modal="Confirm dialog"
+    )))
+    assert page.state.logged_in is True
+    assert page.state.org_context == "my-team"
+    assert page.state.unsaved_form is True
+    assert page.state.blocking_modal == "Confirm dialog"
+
+
+def test_to_pug_graph():
+    """to_pug_graph() 返回完整 PUG 视图 dict"""
+    page = PageObservation(**_minimal_dict(
+        regions=[Region(id="r_main", name="main_content", bbox=[0, 80, 1280, 900])],
+        interactables=[Interactable(
+            stable_ref="i_btn_ok", role="button", name="OK",
+            selector_candidates=["button.ok"], clickable=True, confidence=0.9,
+        )],
+        state=PageState(logged_in=True),
+        site_facts=["fact 1"],
+    ))
+    pug = page.to_pug_graph()
+    assert pug["schema"] == "pug/v0.1"
+    assert pug["page"]["url"] == "https://example.com"
+    assert pug["page"]["site"] == "example.com"
+    assert len(pug["regions"]) == 1
+    assert pug["regions"][0]["name"] == "main_content"
+    assert len(pug["interactables"]) == 1
+    assert pug["interactables"][0]["stable_ref"] == "i_btn_ok"
+    assert pug["interactables"][0]["confidence"] == 0.9
+    assert pug["state"]["logged_in"] is True
+    assert pug["site_facts"] == ["fact 1"]

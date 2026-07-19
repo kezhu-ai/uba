@@ -171,3 +171,114 @@ def test_build_page_minimal():
     assert len(page.primary_actions) >= 1
     # memory_hooks
     assert page.memory_hooks.site_playbook_key.startswith("github.com.")
+
+
+# ============ PUG 扩展字段自动填测试 ============
+
+def test_build_page_has_regions():
+    """build_page() 必须自动派生 regions(启发式,至少 r_main)"""
+    snapshot = {
+        "refs": {
+            "e1": {"role": "button", "name": "Star"},
+            "e2": {"role": "link", "name": "Docs"},
+        },
+    }
+    page = build_page(
+        snapshot_raw=snapshot,
+        session_id="sess_test",
+        url="https://github.com/foo/bar",
+        site="github.com",
+        title="foo/bar",
+    )
+    assert len(page.regions) >= 1
+    # 至少有一个 region 叫 main_content
+    names = [r.name for r in page.regions]
+    assert "main_content" in names
+
+
+def test_build_page_interactables_have_selector_candidates():
+    """build_page() 必须为每个 interactive entity 派生 selector_candidates"""
+    snapshot = {
+        "refs": {
+            "e1": {"role": "button", "name": "Star"},
+            "e2": {"role": "link", "name": "Docs"},
+            "e3": {"role": "textbox", "name": "Search"},
+        },
+    }
+    page = build_page(
+        snapshot_raw=snapshot,
+        session_id="sess_test",
+        url="https://github.com/foo/bar",
+        site="github.com",
+        title="foo/bar",
+    )
+    # 3 个 interactive entity 都应映射到 interactables
+    assert len(page.interactables) >= 3
+    # 每个 Interactable 至少 1 个 selector 候选
+    for it in page.interactables:
+        assert len(it.selector_candidates) >= 1
+        assert it.clickable is True
+        assert 0.0 <= it.confidence <= 1.0
+    # stable_ref 必须以 i_ 开头
+    for it in page.interactables:
+        assert it.stable_ref.startswith("i_")
+
+
+def test_build_page_state_logged_in():
+    """build_page() 必须从 auth_state 派生 PageState.logged_in"""
+    snapshot = {
+        "refs": {
+            "e1": {"role": "button", "name": "退出登录"},
+            "e2": {"role": "link", "name": "个人中心"},
+        },
+    }
+    page = build_page(
+        snapshot_raw=snapshot,
+        session_id="sess_test",
+        url="https://github.com/my-team/my-repo",
+        site="github.com",
+        title="my-team/my-repo",
+    )
+    assert page.state.logged_in is True
+    # github.com/<org>/<repo> → org_context = 第一段
+    assert page.state.org_context == "my-team"
+    assert isinstance(page.state.unsaved_form, bool)
+
+
+def test_build_page_state_logged_out_default():
+    """未登录态 → state.logged_in = False"""
+    snapshot = {
+        "refs": {
+            "e1": {"role": "button", "name": "登录"},
+        },
+    }
+    page = build_page(
+        snapshot_raw=snapshot,
+        session_id="sess_test",
+        url="https://example.com/login",
+        site="example.com",
+        title="login",
+    )
+    assert page.state.logged_in is False
+
+
+def test_build_page_site_facts():
+    """build_page() 必须自动派生 site_facts 字符串列表(≥1 条)"""
+    snapshot = {
+        "refs": {
+            "e1": {"role": "button", "name": "Star"},
+            "e2": {"role": "link", "name": "Docs"},
+        },
+    }
+    page = build_page(
+        snapshot_raw=snapshot,
+        session_id="sess_test",
+        url="https://github.com/foo/bar",
+        site="github.com",
+        title="foo/bar",
+    )
+    assert len(page.site_facts) >= 1
+    # 第一条应包含 page_type
+    assert any("page_type" in f for f in page.site_facts)
+    # 至少包含 entities 数量提示
+    assert any("entities" in f for f in page.site_facts)

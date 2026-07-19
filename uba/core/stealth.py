@@ -94,11 +94,9 @@ STEALTH_LAUNCH_ARGS: list[str] = [
 
 
 def build_context_kwargs(stealth: bool = True, **overrides: Any) -> dict[str, Any]:
-    """构造 launch_persistent_context 的 kwargs(已注入反检测)"""
+    """构造 Browser.new_context() 的 kwargs(headless 在 launch() 里,不在这里)"""
     kwargs: dict[str, Any] = {
-        "headless": False,
-        "args": STEALTH_LAUNCH_ARGS if stealth else [],
-        "ignore_default_args": ["--enable-automation", "--enable-extensions"],
+        # headless 是 Browser.launch() 的参数,不放这里(否则 new_context() 报 TypeError)
         "viewport": {"width": 1920, "height": 1080},
         "locale": "zh-CN",
         "timezone_id": "Asia/Shanghai",

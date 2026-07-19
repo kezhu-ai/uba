@@ -22,9 +22,14 @@ from uba.core.page import (
     Entity,
     EntityType,
     PageObservation,
+    PageState,
     PageType,
     PrimaryAction,
     RiskFlag,
+    _derive_interactables,
+    _derive_regions,
+    _derive_site_facts,
+    _derive_state,
 )
 
 
@@ -313,6 +318,12 @@ def build_page(
         episodic_tags=_extract_tags(user_goal),
     )
 
+    # 9. PUG 扩展字段(报告 7 推荐,启发式自动填)
+    regions = _derive_regions(raw_entities)
+    interactables = _derive_interactables(raw_entities)
+    state = _derive_state(raw_entities, auth_state, url)
+    site_facts = _derive_site_facts(page_type, raw_entities, url)
+
     return PageObservation(
         session_id=session_id,
         url=url,
@@ -326,6 +337,10 @@ def build_page(
         risk_flags=risk_flags,
         memory_hooks=memory_hooks,
         evidence=evidence,
+        regions=regions,
+        interactables=interactables,
+        state=state,
+        site_facts=site_facts,
     )
 
 

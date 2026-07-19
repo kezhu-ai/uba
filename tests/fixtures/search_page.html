@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>UBA E2E Fixture</title>
+  <style>
+    body { font-family: system-ui; max-width: 600px; margin: 40px auto; padding: 0 20px; }
+    h1 { color: #1a73e8; }
+    .result { display: none; margin-top: 20px; padding: 12px; background: #e8f5e9; border-radius: 4px; }
+    .result.show { display: block; }
+    .danger { background: #ffebee; color: #c62828; }
+    button { padding: 8px 16px; cursor: pointer; }
+    input { padding: 6px; width: 200px; }
+  </style>
+</head>
+<body>
+  <h1>UBA Test Page</h1>
+  <p>This fixture is used by <code>tests/e2e/test_browser_loop.py</code>.</p>
+
+  <label for="search-input">Search query:</label>
+  <input type="text" id="search-input" name="q" placeholder="Enter search term">
+  <button id="search-btn" type="button">Search</button>
+
+  <div id="results" class="result" role="status" aria-live="polite">
+    Results for <span id="results-term"></span>
+  </div>
+
+  <hr>
+
+  <button id="delete-btn" type="button" style="color: #c62828;">Delete account (needs approval)</button>
+
+  <script>
+    const btn = document.getElementById('search-btn');
+    const input = document.getElementById('search-input');
+    const results = document.getElementById('results');
+    const term = document.getElementById('results-term');
+    btn.addEventListener('click', () => {
+      const q = input.value || 'nothing';
+      term.textContent = q;
+      results.classList.add('show');
+    });
+  </script>
+</body>
+</html>

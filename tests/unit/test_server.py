@@ -15,13 +15,12 @@ def test_create_server():
 def test_tools_count():
     """验证 15 个工具注册(8 browse_* + 5 uba_* + 2 uba_twitter_*)"""
     src = open(r"D:\0000_agent\uba\uba\server.py", encoding="utf-8").read()
-    # 兼容 @mcp.tool() 后任意空白行
     matches = re.findall(r"@mcp\.tool\(\)\s*\n\s*async def (\w+)", src)
     assert len(matches) >= 15, f"期望 ≥15 工具,实有 {len(matches)}: {matches}"
-    # 关键工具必须存在
+    # 关键工具必须存在(P0.9 后 browse_solve_captcha 改名 browse_request_takeover)
     expected = [
         "browse_navigate", "browse_snapshot", "browse_click", "browse_type",
-        "browse_screenshot", "browse_extract", "browse_sessions", "browse_solve_captcha",
+        "browse_screenshot", "browse_extract", "browse_sessions", "browse_request_takeover",
         "uba_observe", "uba_plan", "uba_act", "uba_reflect", "uba_recall",
         "uba_twitter_search", "uba_twitter_user_timeline",
     ]

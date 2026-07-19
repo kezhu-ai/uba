@@ -218,7 +218,7 @@ const snapshot = await page.accessibility.snapshot()
 
 ## 7. GitHub 安全操作指南(基于 deep-research 2026-07-18 验证)
 
-### ⚠️ 你之前贴的 `ghp_ymsvw...` 已经在对话历史里,**视为已泄漏**
+### ⚠️ 你之前贴的 PAT 已经在对话历史里,**视为已泄漏**(具体值用 "ghp_..." 占位,GitHub push protection 拒收)
 
 ### 步骤 1:撤销旧 PAT
 - 浏览器打开 https://github.com/settings/tokens

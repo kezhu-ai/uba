@@ -1,0 +1,85 @@
+# ============== Python / uv ==============
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+*.egg
+
+# ============== 测试 ==============
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.pyright_cache/
+
+# ============== 编辑器 ==============
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ============== UBA 本地数据(隐私 + 体积) ==============
+# 浏览器 profile(cookies/localStorage/历史)
+data/
+~/.uba/
+*.db
+*.sqlite
+*.sqlite3
+*.duckdb
+
+# ============== 截图/缓存 ==============
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+!docs/**/*.png
+!docs/**/*.jpg
+
+# ============== 日志 ==============
+*.log
+logs/
+
+# ============== 环境 / 凭据 ==============
+.env
+.env.local
+.env.*.local
+# 强调:任何 token / API key 都不进 git
+*.pem
+*.key
+# mediacrawl cookies 文件
+.xianyu_cookie
+.claude_cookie
+
+# ============== MediaCrawler 复用的 cookie 目录(隐私) ==============
+browser_data/cdp_*_user_data_dir/
+browser_data/*/Default/Network/Cookies
+browser_data/*/Default/Cookies
+
+# ============== 临时 / OS ==============
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+.DS_Store
+
+# ============== GitHub ==============
+.github/ISSUE_TEMPLATE/custom.md
+
+# ============== Frida ==============
+*.js.frida
+*.py.frida
+__pycache__/frida_*.py

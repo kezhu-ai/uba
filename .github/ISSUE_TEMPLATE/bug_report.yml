@@ -1,0 +1,94 @@
+name: Bug report
+description: Report a reproducible problem in UBA
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢提交问题。请先搜索已有 issue，确认没有重复报告。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 请清晰描述遇到的问题。
+      placeholder: 发生了什么？
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重现步骤
+      description: 请提供能够稳定重现问题的最小步骤。
+      placeholder: |
+        1. 执行 `...`
+        2. 访问 `...`
+        3. 调用 `...`
+        4. 观察到错误
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 请描述你认为应该发生什么。
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 请描述实际发生了什么，并附上完整错误信息或日志（注意移除敏感信息）。
+      render: shell
+    validations:
+      required: true
+
+  - type: input
+    id: uba-version
+    attributes:
+      label: UBA 版本
+      placeholder: 例如 0.1.0 或 commit SHA
+    validations:
+      required: true
+
+  - type: dropdown
+    id: python-version
+    attributes:
+      label: Python 版本
+      options:
+        - "3.11"
+        - "3.12"
+        - "其他"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: 操作系统
+      placeholder: 例如 Ubuntu 24.04、Windows 11、macOS 15
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: 环境信息
+      description: 请提供浏览器、安装方式、运行命令及其他相关环境信息。
+      placeholder: |
+        - 浏览器/provider:
+        - 安装方式:
+        - 运行命令:
+        - 其他相关配置:
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 附加日志或截图
+      description: 可附加相关日志、截图或最小复现代码。请移除 cookie、token、密码等敏感信息。

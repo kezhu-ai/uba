@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://uba.dev/schemas/page.v0.1.json",
+  "title": "UBA Page Observation",
+  "type": "object",
+  "required": ["session_id", "url", "site", "page_type", "auth_state", "entities", "primary_actions", "risk_flags", "evidence"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "string", "const": "0.1" },
+    "session_id": { "type": "string", "pattern": "^sess_[A-Za-z0-9_]+$" },
+    "url": { "type": "string", "format": "uri" },
+    "site": { "type": "string" },
+    "page_type": { "enum": ["repository","inbox","feed","form","search","profile","detail","list","settings","login","other"] },
+    "auth_state": { "enum": ["logged_in","logged_out","unknown","partial"] },
+    "user_goal": { "type": ["string","null"] },
+    "summary": { "type": ["string","null"], "maxLength": 500 },
+    "entities": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Entity" },
+      "maxItems": 500
+    },
+    "primary_actions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/PrimaryAction" },
+      "maxItems": 20
+    },
+    "risk_flags": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/RiskFlag" }
+    },
+    "memory_hooks": { "$ref": "#/definitions/MemoryHooks" },
+    "evidence": { "$ref": "#/definitions/Evidence" },
+    "captured_at": { "type": ["string","null"], "format": "date-time" }
+  },
+  "definitions": {
+    "Entity": {
+      "type": "object",
+      "required": ["id","ref","type","name","importance"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^e_[a-z0-9_]{1,64}$" },
+        "ref": { "type": "string", "pattern": "^@e\\d{1,4}$" },
+        "type": { "enum": ["button","link","input","textarea","select","form","heading","text","image","tab","menu","checkbox","radio"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "importance": { "type": "number", "minimum": 0, "maximum": 1 },
+        "attrs": { "type": "object" }
+      }
+    },
+    "PrimaryAction": {
+      "type": "object",
+      "required": ["action","target_ref","confidence"],
+      "additionalProperties": false,
+      "properties": {
+        "action": { "enum": ["click","fill","submit","navigate","scroll","hover","select","upload","download"] },
+        "target_ref": { "type": "string", "pattern": "^@e\\d{1,4}$" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "needs_approval": { "type": "boolean" },
+        "preconditions": { "type": "array", "items": { "type": "string" }, "maxItems": 16 }
+      }
+    },
+    "RiskFlag": {
+      "enum": [
+        "external_navigation_low","external_navigation_high",
+        "login_state_present","captcha_suspected",
+        "payment_form","destructive_action","private_data_exposure",
+        "iframe_untrusted","download_unknown","form_submit_required"
+      ]
+    },
+    "MemoryHooks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "site_playbook_key": { "type": ["string","null"], "pattern": "^[a-z0-9._-]{1,128}$" },
+        "episodic_tags": { "type": "array", "items": { "type": "string" }, "maxItems": 16 }
+      }
+    },
+    "Evidence": {
+      "type": "object",
+      "required": ["a11y_snapshot_id","screenshot_id"],
+      "additionalProperties": false,
+      "properties": {
+        "a11y_snapshot_id": { "type": "string" },
+        "screenshot_id": { "type": "string" },
+        "dom_scope": { "type": ["string","null"] },
+        "network_digest": { "type": ["string","null"], "maxLength": 64 }
+      }
+    }
+  }
+}

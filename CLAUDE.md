@@ -187,4 +187,26 @@ uba_run       →  高阶:goal → plan → act → reflect 闭环
 
 ---
 
-**最后更新**:2026-07-19,基于 deep-research-report (2).md 完整战略重塑,定位从"stealth browser"升级为"API-first + real-profile + local-first Browser Brain"。GitHub push 验证:`8cceeaa..2f907cd  main -> main`。
+## Token 输入规则(2026-07-19 明确)
+
+**User Confirmed 2026-07-19**: 接受以下 3 种形式之一注入 token:
+
+| ✅ 允许 | 形式 | token 在对话历史? | 备注 |
+|---|---|---|---|
+| **A** | 本机文件 | ❌ **不在** | 路径在对话 1 次,token 在文件里 |
+| **B** | `read -rsp` + `printf \| cmd` | ❌ **不在** | shell history 不记,屏幕不显示 |
+| **C** | env 变量 `export X=...` | ❌ **不在** | 写到 `.bashrc` 之类 |
+
+**❌ 拒绝**:
+- 直接在对话消息里贴 `ghp_*` / `gho_*` / `xox[bp]-*` / `sk-*` 等真实 token 格式
+- **理由**:对话历史可能导出/分享/截屏,任何方式泄漏
+- **实测**:GitHub push protection 会主动拦截 `ghp_*` 字符串(2026-07-19 验证过)
+
+**给 Claude 的执行规则**:
+1. 看到 token 格式出现在对话 → **警告用户 + 拒绝使用**,**无论是否承认权限**
+2. **不要**改这条规则去"宽松"对话贴 token —— GitHub 服务器端规则不变
+3. **可以**接受 stdin / 本机文件 / env 变量形式的 token
+
+---
+
+**最后更新**:2026-07-19 19:24,基于 deep-research-report (2).md 完整战略重塑 + token 输入规则明确。GitHub push 验证:`8cceeaa..2f907cd  main -> main` + 战略 commit `38d7062`。
